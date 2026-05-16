@@ -1,0 +1,46 @@
+@{
+    ViewData["Title"] = "Situation du membre";
+}
+
+<div class="container mt-4">
+    <div class="card shadow p-4">
+
+        <h2 class="text-center mb-4">📊 Situation financière du membre</h2>
+
+        <hr />
+
+        <!-- 👤 INFOS MEMBRE -->
+        <p>
+            <strong>Nom complet :</strong> 
+            @ViewBag.Member.FullName
+        </p>
+
+        <!-- 💰 DETTE -->
+        <p>
+            <strong>Dette :</strong> 
+            <span class="fw-bold @(ViewBag.Dette > 0 ? "text-danger" : "text-success")">
+                @ViewBag.Dette FCFA
+            </span>
+        </p>
+
+        <!-- 🧾 INTERPRETATION -->
+        @if (ViewBag.Dette > 0)
+        {
+            <div class="alert alert-danger">
+                ⚠️ Ce membre a une dette à payer.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-success">
+                ✅ Ce membre est à jour dans ses paiements.
+            </div>
+        }
+
+        <!-- 🔙 RETOUR -->
+        <div class="mt-3">
+            <a asp-action="Index" class="btn btn-secondary">Retour</a>
+        </div>
+
+    </div>
+</div>

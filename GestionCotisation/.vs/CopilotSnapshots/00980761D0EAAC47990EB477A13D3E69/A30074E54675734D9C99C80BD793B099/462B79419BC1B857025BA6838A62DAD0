@@ -1,0 +1,39 @@
+﻿@model IEnumerable<GestionCotisation.Models.Paiement>
+
+@{
+    ViewData["Title"] = "Liste Paiements";
+}
+
+<h2>Liste des paiements</h2>
+
+<a asp-action="Create" class="btn btn-primary mb-2">Ajouter paiement</a>
+@if(TempData["ErrorMessage"] != null) {
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Montant</th>
+            <th>Date</th>
+            <th>Membre</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Montant</td>
+                <td>@item.DatePaiement.ToShortDateString()</td>
+                <td>@item.Member?.FullName</td>
+                <td>
+                    <a asp-action="Dette" asp-route-id="@item.MemberId" class="btn btn-warning btn-sm">
+                        Dette
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

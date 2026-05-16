@@ -1,0 +1,18 @@
+@model IEnumerable<GestionCotisation.Models.Paiement>
+
+<h2>Liste des paiements</h2>
+
+<table border="1">
+    <tr>
+        <th>Montant</th>
+        <th>Date</th>
+    </tr>
+
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.Montant</td>
+            <td>@item.DatePaiement</td>
+        </tr>
+    }
+</table>

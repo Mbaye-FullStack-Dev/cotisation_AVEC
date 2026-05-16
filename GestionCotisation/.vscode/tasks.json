@@ -1,0 +1,13 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Lancer GestionCotisation",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"run"
+			]
+		}
+	]
+}

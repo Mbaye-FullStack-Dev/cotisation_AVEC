@@ -1,0 +1,19 @@
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using GestionCotisation.Models;
+
+namespace GestionCotisation.Data
+{
+    public class ApplicationDbContext : IdentityDbContext
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+            : base(options)
+        {
+        }
+
+        // ✅ Tables de ta base
+        public DbSet<Member> Members { get; set; }
+        public DbSet<Cotisation> Cotisations { get; set; }
+        public DbSet<Paiement> Paiements { get; set; }
+    }
+}

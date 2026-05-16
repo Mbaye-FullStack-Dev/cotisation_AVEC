@@ -1,0 +1,168 @@
+﻿using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using GestionCotisation.Data;
+using GestionCotisation.Models;
+
+namespace GestionCotisation.Controllers
+{
+    public class PaiementsController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+
+        public PaiementsController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        // 🔵 LISTE DES PAIEMENTS
+        public async Task<IActionResult> Index()
+        {
+            var paiements = _context.Paiements
+                .Include(p => p.Member);
+
+            return View(await paiements.ToListAsync());
+        }
+
+        // 🔍 DETAILS
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var paiement = await _context.Paiements
+                .Include(p => p.Member)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (paiement == null) return NotFound();
+
+            return View(paiement);
+        }
+
+        // ➕ CREATE (GET)
+        public IActionResult Create()
+        {
+            ViewBag.MemberId = new SelectList(_context.Members, "Id", "FullName");
+            return View();
+        }
+
+        // ➕ CREATE (POST)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create([Bind("Id,Montant,DatePaiement,MemberId")] Paiement paiement)
+        {
+            if (ModelState.IsValid)
+            {
+                _context.Add(paiement);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+
+            ViewBag.MemberId = new SelectList(_context.Members, "Id", "FullName", paiement.MemberId);
+            return View(paiement);
+        }
+
+        // ✏️ EDIT (GET)
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var paiement = await _context.Paiements.FindAsync(id);
+            if (paiement == null) return NotFound();
+
+            ViewBag.MemberId = new SelectList(_context.Members, "Id", "FullName", paiement.MemberId);
+
+            return View(paiement);
+        }
+
+        // ✏️ EDIT (POST)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Montant,DatePaiement,MemberId")] Paiement paiement)
+        {
+            if (id != paiement.Id) return NotFound();
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(paiement);
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!PaiementExists(paiement.Id))
+                        return NotFound();
+                    else
+                        throw;
+                }
+                return RedirectToAction(nameof(Index));
+            }
+
+            ViewBag.MemberId = new SelectList(_context.Members, "Id", "FullName", paiement.MemberId);
+            return View(paiement);
+        }
+
+        // ❌ DELETE (GET)
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var paiement = await _context.Paiements
+                .Include(p => p.Member)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (paiement == null) return NotFound();
+
+            return View(paiement);
+        }
+
+        // ❌ DELETE (POST)
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var paiement = await _context.Paiements.FindAsync(id);
+            if (paiement != null)
+            {
+                _context.Paiements.Remove(paiement);
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // 🧠 CALCUL DETTE
+        public decimal CalculerDette(int memberId)
+        {
+            var totalCotisations = _context.Cotisations
+                .Where(c => c.MemberId == memberId)
+                .Sum(c => (decimal?)c.Montant) ?? 0;
+
+            var totalPaiements = _context.Paiements
+                .Where(p => p.MemberId == memberId)
+                .Sum(p => (decimal?)p.Montant) ?? 0;
+
+            return totalCotisations - totalPaiements;
+        }
+
+        // 📊 AFFICHER DETTE
+        public IActionResult Dette(int id)
+        {
+            var member = _context.Members.Find(id);
+            var dette = CalculerDette(id);
+
+            ViewBag.Member = member;
+            ViewBag.Dette = dette;
+
+            return View();
+        }
+
+        private bool PaiementExists(int id)
+        {
+            return _context.Paiements.Any(e => e.Id == id);
+        }
+    }
+}

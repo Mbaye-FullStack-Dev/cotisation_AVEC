@@ -1,0 +1,264 @@
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<!-- Header -->
+<div class="dashboard-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-2 fw-bold">
+            <i class="fas fa-chart-line me-3 text-primary"></i>
+            Tableau de bord
+        </h1>
+        <p class="text-muted mb-0">Vue d'ensemble de la gestion des cotisations</p>
+    </div>
+    <div class="text-end">
+        <span class="badge bg-primary fs-6">
+            <i class="fas fa-calendar me-2"></i>@DateTime.Now.ToString("dd MMMM yyyy")
+        </span>
+    </div>
+</div>
+
+<!-- Statistiques principales -->
+<div class="row mb-4 g-3">
+    
+    <!-- Membres -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-users text-primary fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1">Total Membres</h6>
+                        <h3 class="mb-0 fw-bold">@ViewBag.TotalMembers</h3>
+                        <small class="text-success">
+                            <i class="fas fa-arrow-up me-1"></i>
+                            Actifs
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paiements -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-credit-card text-success fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1">Total Paiements</h6>
+                        <h3 class="mb-0 fw-bold">@String.Format("{0:N0}", ViewBag.TotalPaiements) FCFA</h3>
+                        <small class="text-success">
+                            <i class="fas fa-arrow-up me-1"></i>
+                            Encaissés
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dettes -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-danger bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-exclamation-triangle text-danger fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1">Dettes Totales</h6>
+                        <h3 class="mb-0 fw-bold text-danger">@String.Format("{0:N0}", ViewBag.TotalDettes) FCFA</h3>
+                        <small class="text-danger">
+                            <i class="fas fa-arrow-down me-1"></i>
+                            En attente
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Taux de recouvrement -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-chart-pie text-info fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1">Taux Recouvrement</h6>
+                        @{
+                            decimal totalAttendu = (decimal)ViewBag.TotalPaiements + (decimal)ViewBag.TotalDettes;
+                            decimal taux = totalAttendu > 0
+                                ? ((decimal)ViewBag.TotalPaiements / totalAttendu) * 100
+                                : 0;
+                        }
+                        <h3 class="mb-0 fw-bold">@String.Format("{0:F1}", taux)%</h3>
+                        <small class="text-info">
+                            <i class="fas fa-chart-line me-1"></i>
+                            Performance
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Graphique et actions -->
+<div class="row mb-4 g-3">
+    <!-- Graphique -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-4 pb-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2 text-primary"></i>
+                    Statistiques financières
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="financeChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-4 pb-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2 text-warning"></i>
+                    Actions rapides
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/Members" class="btn btn-outline-primary">
+                        <i class="fas fa-users me-2"></i>Gérer les membres
+                    </a>
+                    <a href="/Paiements" class="btn btn-outline-success">
+                        <i class="fas fa-plus-circle me-2"></i>Nouveau paiement
+                    </a>
+                    <a href="/Cotisations" class="btn btn-outline-info">
+                        <i class="fas fa-receipt me-2"></i>Voir cotisations
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Exportations -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4 pb-0">
+        <h5 class="mb-0">
+            <i class="fas fa-download me-2 text-secondary"></i>
+            Exportations
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="btn-group" role="group">
+                    <a asp-controller="Paiements" asp-action="ExportCSV" class="btn btn-outline-success">
+                        <i class="fas fa-file-csv me-2"></i>Exporter CSV
+                    </a>
+                    <a asp-controller="Paiements" asp-action="ExportExcel" class="btn btn-outline-primary">
+                        <i class="fas fa-file-excel me-2"></i>Exporter Excel
+                    </a>
+                    <a asp-controller="Paiements" asp-action="ExportPDF" class="btn btn-outline-danger">
+                        <i class="fas fa-file-pdf me-2"></i>Exporter PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SCRIPT CHART -->
+@section Scripts {
+<script>
+    var paiements = parseFloat('@ViewBag.TotalPaiements') || 0;
+    var dettes = parseFloat('@ViewBag.TotalDettes') || 0;
+
+    var ctx = document.getElementById('financeChart').getContext('2d');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Paiements', 'Dettes'],
+            datasets: [{
+                label: 'Montants (FCFA)',
+                data: [paiements, dettes],
+                backgroundColor: [
+                    'rgba(40, 167, 69, 0.8)',
+                    'rgba(220, 53, 69, 0.8)'
+                ],
+                borderColor: [
+                    'rgba(40, 167, 69, 1)',
+                    'rgba(220, 53, 69, 1)'
+                ],
+                borderWidth: 2,
+                borderRadius: 8,
+                barThickness: 60
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y.toLocaleString('fr-FR') + ' FCFA';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString('fr-FR');
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            animation: {
+                duration: 1000,
+                easing: 'easeInOutQuart'
+            }
+        }
+    });
+</script>
+}

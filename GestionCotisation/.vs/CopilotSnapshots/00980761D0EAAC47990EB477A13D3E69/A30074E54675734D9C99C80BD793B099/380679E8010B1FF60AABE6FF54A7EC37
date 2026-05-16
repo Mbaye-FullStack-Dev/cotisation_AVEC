@@ -1,0 +1,71 @@
+﻿@model IEnumerable<GestionCotisation.Models.Cotisation>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<div class="mb-3">
+    <input id="searchBox" class="form-control" placeholder="Rechercher (membre, montant, date)..." />
+</div>
+<table id="cotisationsTable" class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.Montant)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DateEcheance)
+            </th>
+            <th>
+                ID membre
+            </th>
+            <th>
+                Membre
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.Montant)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DateEcheance)
+            </td>
+            <td>
+                @(item.MemberId?.ToString() ?? "-")
+            </td>
+            <td>
+                @(item.Member?.FullName ?? "-")
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        (function(){
+            const $search = $('#searchBox');
+            $search.on('keyup', function(){
+                const val = $(this).val().toString().toLowerCase();
+                $('#cotisationsTable tbody tr').each(function(){
+                    const text = $(this).text().toLowerCase();
+                    $(this).toggle(text.indexOf(val) !== -1);
+                });
+            });
+        })();
+    </script>
+}

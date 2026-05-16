@@ -1,0 +1,226 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+
+<ul class="navbar-nav align-items-center">
+
+@if (SignInManager.IsSignedIn(User))
+{
+    <!-- Bouton Notifications -->
+    <li class="nav-item dropdown">
+        <a class="nav-link position-relative" href="#" data-bs-toggle="dropdown" id="notificationDropdown">
+            <i class="fas fa-bell text-primary"></i>
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notificationCount">
+                0
+            </span>
+        </a>
+        
+        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-lg-start" style="width: 350px;" id="notificationDropdown">
+            <li class="dropdown-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-bell me-2"></i>Notifications</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="markAllNotificationsAsRead()">
+                    <i class="fas fa-check-double me-1"></i>Tout lire
+                </button>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li id="notificationList">
+                <!-- Les notifications seront chargées ici via JavaScript -->
+                <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                        <span class="visually-hidden">Chargement...</span>
+                    </div>
+                </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <a class="dropdown-item text-center" asp-controller="Notifications" asp-action="Index">
+                    <i class="fas fa-list me-2"></i>Voir toutes les notifications
+                </a>
+            </li>
+        </ul>
+    </li>
+
+    <li class="nav-item">
+        <span class="nav-link text-dark">
+            <i class="fas fa-user-circle me-2"></i>Bonjour @User.Identity.Name
+        </span>
+    </li>
+
+    <li class="nav-item">
+        <form asp-area="Identity" asp-page="/Account/Logout" method="post">
+            <button type="submit" class="btn btn-link nav-link">
+                <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
+            </button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">
+            <i class="fas fa-sign-in-alt me-2"></i>Connexion
+        </a>
+    </li>
+
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">
+            <i class="fas fa-user-plus me-2"></i>Inscription
+        </a>
+    </li>
+}
+
+</ul>
+
+@if (SignInManager.IsSignedIn(User))
+{
+    <script>
+        let notificationInterval;
+
+        $(document).ready(function() {
+            loadNotifications();
+            // Actualiser les notifications toutes les 30 secondes
+            notificationInterval = setInterval(loadNotifications, 30000);
+        });
+
+        function loadNotifications() {
+            // Charger le nombre de notifications non lues
+            $.get('/Notifications/GetUnreadCount', function(count) {
+                $('#notificationCount').text(count);
+                if (count > 0) {
+                    $('#notificationCount').removeClass('d-none');
+                } else {
+                    $('#notificationCount').addClass('d-none');
+                }
+            });
+
+            // Charger les notifications récentes
+            $.get('/Notifications/GetRecentNotifications', function(data) {
+                let notificationHtml = '';
+                
+                if (data.notifications && data.notifications.length > 0) {
+                    data.notifications.forEach(function(notification) {
+                        let iconClass = getNotificationIcon(notification.type);
+                        let bgClass = getNotificationBackground(notification.type);
+                        let readClass = notification.isRead ? 'opacity-50' : '';
+                        
+                        notificationHtml += `
+                            <li class="notification-item ${readClass}">
+                                <a class="dropdown-item" href="${notification.link || '#'}" onclick="markNotificationAsRead(${notification.id})">
+                                    <div class="d-flex align-items-start">
+                                        <div class="flex-shrink-0">
+                                            <div class="${bgClass} rounded-circle p-2">
+                                                <i class="${iconClass} text-white fs-6"></i>
+                                            </div>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <div class="fw-bold">${notification.title}</div>
+                                            <div class="text-muted small">${notification.message}</div>
+                                            <div class="text-muted small mt-1">
+                                                <i class="fas fa-clock me-1"></i>${notification.timeAgo}
+                                            </div>
+                                        </div>
+                                        ${!notification.isRead ? '<div class="flex-shrink-0"><span class="badge bg-primary rounded-pill">Nouveau</span></div>' : ''}
+                                    </div>
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                        `;
+                    });
+                } else {
+                    notificationHtml = `
+                        <li>
+                            <div class="dropdown-item text-center text-muted">
+                                <i class="fas fa-inbox fs-3 mb-2 d-block"></i>
+                                Aucune notification
+                            </div>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                    `;
+                }
+                
+                $('#notificationList').html(notificationHtml);
+            });
+        }
+
+        function getNotificationIcon(type) {
+            const icons = {
+                'Info': 'fas fa-info',
+                'Success': 'fas fa-check',
+                'Warning': 'fas fa-exclamation',
+                'Error': 'fas fa-times',
+                'Payment': 'fas fa-credit-card',
+                'Debt': 'fas fa-exclamation-triangle',
+                'System': 'fas fa-cog'
+            };
+            return icons[type] || 'fas fa-bell';
+        }
+
+        function getNotificationBackground(type) {
+            const backgrounds = {
+                'Info': 'bg-info',
+                'Success': 'bg-success',
+                'Warning': 'bg-warning',
+                'Error': 'bg-danger',
+                'Payment': 'bg-primary',
+                'Debt': 'bg-warning',
+                'System': 'bg-secondary'
+            };
+            return backgrounds[type] || 'bg-primary';
+        }
+
+        function markNotificationAsRead(notificationId) {
+            $.post('/Notifications/MarkAsRead', { id: notificationId }, function() {
+                loadNotifications();
+            });
+        }
+
+        function markAllNotificationsAsRead() {
+            $.post('/Notifications/MarkAllAsRead', function() {
+                loadNotifications();
+            });
+        }
+
+        // Nettoyer l'intervalle quand la page est déchargée
+        $(window).on('beforeunload', function() {
+            if (notificationInterval) {
+                clearInterval(notificationInterval);
+            }
+        });
+    </script>
+}
+
+<style>
+    .notification-item {
+        transition: all 0.2s ease;
+    }
+    
+    .notification-item:hover {
+        background-color: var(--light-bg) !important;
+    }
+    
+    .notification-item.opacity-50 {
+        opacity: 0.6;
+    }
+    
+    #notificationCount {
+        font-size: 0.7rem;
+        padding: 2px 5px;
+        min-width: 18px;
+        text-align: center;
+    }
+    
+    .dropdown-menu-lg-start {
+        margin-top: 0.5rem;
+    }
+    
+    .notification-item .dropdown-item {
+        padding: 12px 16px;
+        white-space: normal;
+        line-height: 1.4;
+    }
+    
+    .notification-item .dropdown-item:hover {
+        background-color: rgba(37, 99, 235, 0.05);
+        color: var(--primary-color);
+    }
+</style>

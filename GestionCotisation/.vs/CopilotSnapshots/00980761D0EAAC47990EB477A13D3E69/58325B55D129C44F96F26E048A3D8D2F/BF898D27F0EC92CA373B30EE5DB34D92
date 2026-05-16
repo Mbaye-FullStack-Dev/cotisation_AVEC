@@ -1,0 +1,17 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace GestionCotisation.Models
+{
+    public class Member
+    {
+        public int Id { get; set; }
+
+        [Required]
+        public string Nom { get; set; }
+
+        [Required]
+        public string Prenom { get; set; }
+
+        public string Telephone { get; set; }
+    }
+}
